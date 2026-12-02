@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Central IoT — Operação Conecta</title>
+<style>
+:root{--bg:#060B16;--panel:#0C1628;--panel2:#112038;--line:rgba(125,180,255,.14);--line2:rgba(125,180,255,.28);--text:#E7F0FF;--muted:#8DA2C2;--dim:#5B6F8F;--cyan:#22D3EE;--green:#34D399;--amber:#FBBF24;--red:#F87171;--slate:#94A3B8;--radius:14px;--mono:ui-monospace,"Cascadia Mono",Consolas,"Courier New",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:clamp(14px,1.05vw,22px)}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;min-height:100vh;overflow:hidden}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 15% 0%,rgba(34,211,238,.12),transparent 55%),radial-gradient(ellipse at 100% 100%,rgba(52,211,153,.08),transparent 50%),linear-gradient(var(--line) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/48px 48px;opacity:.6;pointer-events:none}
+button{font:inherit}
+svg{display:block}
+#app{position:relative;height:100vh;display:grid;grid-template-rows:auto 1fr auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 1.6rem;border-bottom:1px solid var(--line);background:rgba(6,11,22,.75);backdrop-filter:blur(6px)}
+.brand{display:flex;gap:.7rem;align-items:center;font-weight:800;letter-spacing:.1em;font-size:.95rem}
+.brand .bi{color:var(--cyan)}
+.brand small{display:block;font-weight:500;color:var(--muted);letter-spacing:.04em;font-size:.72rem}
+.prog{display:flex;gap:.4rem}
+.seg{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;padding:.35rem .7rem;border-radius:8px;border:1px solid var(--line);color:var(--dim);text-transform:uppercase}
+.seg.done{color:var(--green);border-color:rgba(52,211,153,.45)}
+.seg.cur{color:var(--amber);border-color:rgba(251,191,36,.6);background:rgba(251,191,36,.08)}
+.tools{display:flex;gap:.5rem;align-items:center}
+.hchip{font-family:var(--mono);font-size:.78rem;display:flex;gap:.5rem;align-items:center;padding:.35rem .8rem;border:1px solid var(--line2);border-radius:999px;color:var(--muted)}
+.hchip b{color:var(--hc,var(--text))}
+.iconbtn{background:transparent;border:1px solid var(--line2);color:var(--muted);border-radius:10px;width:2.2rem;height:2.2rem;display:grid;place-items:center;cursor:pointer}
+.iconbtn:hover{color:var(--text);border-color:var(--cyan)}
+.screen{overflow:auto;padding:1.4rem 2rem;display:flex}
+.wrap{width:100%;max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:1.15rem}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.75rem 1.6rem;border-top:1px solid var(--line);background:rgba(6,11,22,.75)}
+.hint{font-family:var(--mono);font-size:.7rem;color:var(--dim);letter-spacing:.05em}
+.btn{font-weight:650;border-radius:12px;padding:.7rem 1.35rem;border:1px solid var(--line2);background:var(--panel2);color:var(--text);cursor:pointer;transition:transform .15s,box-shadow .2s,border-color .2s;display:inline-flex;gap:.5rem;align-items:center}
+.btn:hover{border-color:var(--cyan);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,#22D3EE,#0EA5E9);color:#03121c;border:none;box-shadow:0 0 26px rgba(34,211,238,.35)}
+.btn.big{font-size:1.25rem;padding:1rem 2rem}
+.btn.ghost{background:transparent}
+.btn[hidden]{display:none}
+.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:1.2rem}
+.eyebrow svg{display:inline-block;vertical-align:-3px;margin-right:.35rem}
+.eyebrow{font-family:var(--mono);font-size:.78rem;letter-spacing:.16em;color:var(--cyan);text-transform:uppercase}
+.title{font-size:2.3rem;font-weight:780;line-height:1.12;letter-spacing:-.01em}
+.title.sm{font-size:1.7rem}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.row{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center}
+.ph{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:.7rem}
+.chips{display:flex;gap:.5rem;flex-wrap:wrap}
+.chip{font-weight:650;padding:.55rem 1rem;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--text);cursor:pointer}
+.chip.on{background:rgba(34,211,238,.14);border-color:var(--cyan);color:var(--cyan)}
+.sw{width:.8rem;height:.8rem;border-radius:4px;flex:none;display:inline-block}
+.enter{animation:enter .45s ease both}
+.quiet .enter,.quiet .bfill,.quiet .blk{animation:none}
+@keyframes enter{from{opacity:0;transform:translateY(12px)}}
+@keyframes blink{50%{opacity:.25}}
+@keyframes glow{50%{box-shadow:0 0 28px rgba(248,113,113,.45)}}
+@keyframes grow{from{width:0}}
+@keyframes rise{from{transform:scaleY(0)}}
+
+.intro{margin:auto;max-width:1000px;display:flex;flex-direction:column;gap:1.3rem;align-items:flex-start}
+.alert-badge{display:inline-flex;gap:.55rem;align-items:center;font-family:var(--mono);font-size:.85rem;letter-spacing:.14em;color:var(--red);border:1px solid rgba(248,113,113,.5);background:rgba(248,113,113,.08);padding:.45rem .9rem;border-radius:999px;animation:enter .45s both,glow 1.8s ease-in-out .5s infinite}
+.hero{font-size:4.6rem;font-weight:850;line-height:1;letter-spacing:-.02em}
+.hero span{display:block;font-size:2rem;font-weight:600;color:var(--cyan);margin-top:.6rem;letter-spacing:0}
+.lead{font-size:1.35rem;color:#C9D7EE;line-height:1.55;max-width:58ch}
+.ticker{font-family:var(--mono);font-size:.82rem;color:var(--muted);border-left:2px solid var(--line2);padding-left:1rem;display:grid;gap:.4rem;margin-top:.6rem}
+.ticker div{animation:enter .4s both}
+.ticker b{color:var(--red);font-weight:700}
+
+.setup-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:1.2rem}
+.team-inputs{display:grid;gap:.6rem;margin-top:1rem}
+.tin{display:flex;gap:.7rem;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.15rem .9rem}
+.tin input{flex:1;background:transparent;border:none;color:var(--text);font:inherit;font-size:1.05rem;padding:.6rem 0;outline:none}
+.tin:focus-within{border-color:var(--cyan)}
+.gap{margin-top:1.3rem}
+
+.map-grid{display:grid;grid-template-columns:1fr 330px;gap:1.2rem}
+.sectors{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.sector{position:relative;border-radius:var(--radius);border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));padding:1.3rem;display:flex;flex-direction:column;gap:.65rem;overflow:hidden;--sc:var(--red);--sbg:rgba(248,113,113,.12);--sbd:rgba(248,113,113,.4)}
+.sector::after{content:"";position:absolute;right:-20%;bottom:-45%;width:60%;aspect-ratio:1;border-radius:50%;background:radial-gradient(var(--sc),transparent 65%);opacity:.13;pointer-events:none}
+.st-ok{--sc:var(--green);--sbg:rgba(52,211,153,.12);--sbd:rgba(52,211,153,.4)}
+.st-cur{--sc:var(--amber);--sbg:rgba(251,191,36,.12);--sbd:rgba(251,191,36,.45);border-color:rgba(251,191,36,.6);box-shadow:0 0 0 1px rgba(251,191,36,.2),0 0 40px rgba(251,191,36,.12)}
+.st-off{--sc:var(--dim);--sbg:rgba(91,111,143,.12);--sbd:rgba(91,111,143,.4);opacity:.5}
+.si{width:3rem;height:3rem;border-radius:12px;display:grid;place-items:center;color:var(--sc);background:var(--sbg);border:1px solid var(--sbd)}
+.sector-top{display:flex;justify-content:space-between;align-items:center}
+.sector h3{font-size:1.45rem}
+.sector p{color:var(--muted);font-size:1.02rem}
+.pill{display:inline-flex;gap:.45rem;align-items:center;font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;padding:.3rem .65rem;border-radius:999px;border:1px solid var(--sbd);color:var(--sc);background:var(--sbg)}
+.dot{width:.5rem;height:.5rem;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.st-cur .dot,.st-crit .dot{animation:blink 1s infinite}
+.health{display:flex;flex-direction:column;gap:1rem;align-items:center}
+.gauge{position:relative;width:170px;height:170px}
+.gauge svg{transform:rotate(-90deg)}
+.gauge .gv{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.gauge .gv b{font-family:var(--mono);font-size:2.3rem;display:block}
+.gauge .gv span{font-size:.7rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;font-family:var(--mono)}
+.gauge circle{transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)}
+.mini-rank{width:100%;display:grid;gap:.5rem}
+.mr{display:flex;align-items:center;gap:.6rem;font-size:.98rem}
+.mr b{margin-left:auto;font-family:var(--mono)}
+
+.phase-tag{display:inline-flex;gap:.5rem;align-items:center;font-family:var(--mono);font-size:.8rem;letter-spacing:.14em;color:var(--amber);text-transform:uppercase}
+.story{font-size:1.5rem;line-height:1.55;color:#D5E2F5;max-width:64ch}
+.data-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.dv{font-family:var(--mono);font-size:2.3rem;font-weight:800;color:var(--red)}
+.dl{color:var(--muted);margin-top:.3rem;font-size:1.02rem}
+.question{border:1px solid rgba(34,211,238,.4);background:rgba(34,211,238,.06);border-radius:var(--radius);padding:1rem 1.3rem;font-size:1.35rem;font-weight:650;display:grid;gap:.35rem}
+
+.concept{max-width:1120px;margin:auto;padding:2.2rem 2.5rem;border-color:rgba(34,211,238,.35);box-shadow:0 0 60px rgba(34,211,238,.08)}
+.concept h2{font-size:2.3rem;margin:.6rem 0 1rem;line-height:1.15}
+.cf{font-size:1.55rem;line-height:1.55;color:#D9E6F8}
+.cex{margin-top:1.4rem;border-left:3px solid var(--cyan);padding:.5rem 0 .5rem 1.1rem;font-size:1.28rem;line-height:1.5;color:#C9D7EE;display:grid;gap:.35rem}
+.cex span{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}
+.iot-def{margin:1.6rem auto 0;max-width:1120px;color:var(--muted);font-size:.98rem;display:flex;gap:.6rem;align-items:center}
+.iot-def b{color:var(--text)}
+
+.dec-grid{display:grid;grid-template-columns:1fr 270px;gap:1.1rem}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+.opt{display:flex;gap:1rem;align-items:flex-start;padding:1.1rem 1.2rem;border-radius:var(--radius);border:1px solid var(--line2);background:linear-gradient(180deg,var(--panel2),var(--panel))}
+.L{flex:none;width:2.8rem;height:2.8rem;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:1.5rem;font-family:var(--mono);background:rgba(34,211,238,.12);color:var(--cyan);border:1px solid rgba(34,211,238,.4)}
+.ot{font-size:1.22rem;line-height:1.4;font-weight:560}
+.timer-box{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7rem}
+.ring{position:relative;width:165px;height:165px}
+.ring svg{transform:rotate(-90deg)}
+.ring .fg{stroke:var(--cyan);transition:stroke-dashoffset 1s linear,stroke .3s}
+.timer-box.warn .fg{stroke:var(--amber)}
+.timer-box.done .fg{stroke:var(--red)}
+#tnum{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);font-size:2.6rem;font-weight:800}
+.timer-box.done #tnum{color:var(--red)}
+#tmsg{font-weight:750;min-height:1.4em;text-align:center;color:var(--muted)}
+.timer-box.done #tmsg{color:var(--red);animation:blink .8s infinite;font-size:1.2rem}
+.timer-box.run #tmsg{color:var(--cyan)}
+.tctl{display:flex;gap:.4rem}
+.tctl .btn{padding:.5rem .8rem;font-size:.9rem}
+.reg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.9rem}
+.reg-team{display:flex;flex-direction:column;gap:.45rem}
+.rt{display:flex;gap:.5rem;align-items:center;font-weight:650}
+.reg-btns{display:flex;gap:.35rem}
+.rb{flex:1;font-weight:800;font-family:var(--mono);font-size:1.05rem;padding:.5rem 0;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--muted);cursor:pointer}
+.rb:hover{border-color:var(--tc)}
+.rb.on{background:var(--tc);color:#06101e;border-color:var(--tc);box-shadow:0 0 14px var(--tc)}
+
+.rev-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:1.1rem}
+.rev-opts{display:grid;gap:.5rem;align-content:start}
+.ropt{display:flex;gap:.8rem;padding:.6rem .9rem;border-radius:var(--radius);border:1px solid var(--line);background:var(--panel)}
+.ropt .L{width:2.3rem;height:2.3rem;font-size:1.2rem}
+.ropt.t-ideal{border-color:rgba(52,211,153,.6);background:linear-gradient(90deg,rgba(52,211,153,.13),var(--panel) 65%);box-shadow:0 0 30px rgba(52,211,153,.12)}
+.t-ideal .L{color:var(--green);border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.12)}
+.t-parcial .L{color:var(--amber);border-color:rgba(251,191,36,.5);background:rgba(251,191,36,.1)}
+.t-manual .L{color:var(--slate);border-color:rgba(148,163,184,.5);background:rgba(148,163,184,.1)}
+.t-erro .L{color:var(--red);border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.1)}
+.rtop{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:.2rem}
+.tag{font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800}
+.pts{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+.who{font-size:.72rem;font-weight:800;color:#06101e;padding:.1rem .55rem;border-radius:999px}
+.ropt .ot{font-size:1.02rem}
+.fb{color:var(--muted);font-size:.86rem;line-height:1.4;margin-top:.15rem}
+.rev-side{display:grid;gap:.5rem;align-content:start}
+.tres{padding:.65rem .9rem;border-left:4px solid var(--tc)}
+.tres-top{display:flex;align-items:center;gap:.6rem;font-weight:700}
+.chl{font-family:var(--mono);font-weight:800;padding:.1rem .5rem;border-radius:6px;border:1px solid var(--line2);color:var(--muted);font-size:.85rem}
+.gain{margin-left:auto;font-family:var(--mono);font-weight:800;font-size:1.3rem;color:var(--green)}
+.gain.zero{color:var(--red)}
+.kb{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem;margin-top:.55rem}
+.kl{font-size:.7rem;color:var(--muted);display:flex;justify-content:space-between;gap:.3rem}
+.kl i{font-style:normal;font-family:var(--mono);font-weight:700}
+.up{color:var(--green)}
+.down{color:var(--red)}
+.bar{height:.45rem;background:var(--line);border-radius:99px;overflow:hidden;margin-top:.25rem}
+.bar>div{height:100%;border-radius:99px;background:var(--cyan);transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.bonus-btn{margin-top:.55rem;font-size:.78rem;font-weight:650;padding:.3rem .7rem;border-radius:8px;border:1px dashed var(--line2);background:transparent;color:var(--muted);cursor:pointer}
+.bonus-btn.on{border-style:solid;border-color:var(--amber);color:var(--amber);background:rgba(251,191,36,.1)}
+.howiot{border:1px solid rgba(34,211,238,.4);background:rgba(34,211,238,.07);border-radius:var(--radius);padding:.7rem 1.1rem;font-size:1.08rem;line-height:1.45;display:grid;gap:.3rem}
+
+.board{display:grid;gap:.8rem}
+.brow{display:grid;grid-template-columns:3rem 15rem 1fr 5.5rem auto;gap:1.1rem;align-items:center;padding:.95rem 1.3rem}
+.pos{font-family:var(--mono);font-size:1.5rem;font-weight:800;color:var(--muted)}
+.brow.first .pos{color:var(--amber)}
+.bname{font-weight:750;font-size:1.25rem;display:flex;gap:.6rem;align-items:center}
+.bbar{height:1rem;background:var(--line);border-radius:99px;overflow:hidden}
+.bfill{height:100%;width:var(--w);border-radius:99px;animation:grow 1.1s cubic-bezier(.2,.8,.2,1) both}
+.bscore{font-family:var(--mono);font-size:1.7rem;font-weight:800;text-align:right}
+.bk{display:flex;gap:.9rem;font-size:.78rem;color:var(--muted);font-family:var(--mono)}
+.bk b{color:var(--text)}
+.board-foot{display:grid;grid-template-columns:auto 1fr;gap:1.4rem;align-items:center}
+
+.podium{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;align-items:end;max-width:880px;margin:0 auto;width:100%}
+.pod{text-align:center;display:flex;flex-direction:column;gap:.5rem;align-items:center}
+.pod .pn{font-weight:800;font-size:1.25rem}
+.pod .ps{font-family:var(--mono);color:var(--muted)}
+.blk{width:100%;border-radius:12px 12px 0 0;display:grid;place-items:center;font-family:var(--mono);font-size:2.4rem;font-weight:850;color:#06101e;transform-origin:bottom;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+.medals{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.medal{display:grid;gap:.35rem;border-top:3px solid var(--amber)}
+.medal .mt{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+.medal .mn{font-size:1.3rem;font-weight:800;display:flex;gap:.55rem;align-items:center}
+.closing{text-align:center;font-size:1.3rem;color:#C9D7EE;line-height:1.5;max-width:62ch;margin:0 auto}
+.closing b{color:var(--cyan)}
+
+@media (max-width:1000px){
+body{overflow:auto}
+#app{height:auto;min-height:100vh}
+.setup-grid,.map-grid,.dec-grid,.rev-grid,.medals,.board-foot{grid-template-columns:1fr}
+.opts,.sectors,.data-row{grid-template-columns:1fr}
+.prog,.hint{display:none}
+.brow{grid-template-columns:2.5rem 1fr 4rem}
+.bbar,.bk{display:none}
+.hero{font-size:3rem}
+}
+#print-area{display:none}
+@media print{
+@page{size:A4 landscape;margin:1cm}
+body{background:#fff;color:#000;overflow:visible}
+body::before{display:none}
+#app{display:none}
+#print-area{display:block}
+.placa{height:18.5cm;display:flex;flex-direction:column;align-items:center;justify-content:center;page-break-after:always;break-after:page;font-family:Arial,sans-serif}
+.placa b{font-size:340pt;line-height:1}
+.placa span{font-size:14pt;letter-spacing:.2em}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="print-area">
+<div class="placa"><b>A</b><span>CENTRAL IoT · OPERAÇÃO CONECTA</span></div>
+<div class="placa"><b>B</b><span>CENTRAL IoT · OPERAÇÃO CONECTA</span></div>
+<div class="placa"><b>C</b><span>CENTRAL IoT · OPERAÇÃO CONECTA</span></div>
+<div class="placa"><b>D</b><span>CENTRAL IoT · OPERAÇÃO CONECTA</span></div>
+</div>
+<script>
+const TIPOS={
+ideal:{rotulo:"Solução IoT ideal",pts:100,cor:"var(--green)"},
+parcial:{rotulo:"Solução parcial",pts:50,cor:"var(--amber)"},
+manual:{rotulo:"Solução tradicional",pts:20,cor:"var(--slate)"},
+erro:{rotulo:"IoT mal aplicada",pts:0,cor:"var(--red)"}
+};
+const KPIS=["Controle de custos","Eficiência","Satisfação do cliente"];
+const KPIS_CURTOS=["Custos","Eficiência","Satisfação"];
+const CORES=["#38BDF8","#F472B6","#FB923C","#A3E635","#A78BFA"];
+const NOMES=["Diretoria Alfa","Diretoria Beta","Diretoria Gama","Diretoria Delta","Diretoria Ômega"];
+const LETRAS=["A","B","C","D"];
+const KPI_INICIAL=40;
+const BONUS=20;
+
+const FASES=[
+{id:"estoque",setor:"Estoque",icone:"box",titulo:"O estoque fantasma",
+historia:"O sistema da Conecta mostra 500 caixas do produto mais vendido da empresa. Na prateleira, só existem 320. Ninguém sabe onde está a diferença, a contagem manual leva 3 dias e os clientes estão desistindo das compras.",
+dados:[{valor:"180",rotulo:"caixas “sumidas” do sistema"},{valor:"3 dias",rotulo:"para cada contagem manual"},{valor:"R$ 42 mil",rotulo:"em vendas perdidas no mês"}],
+conceito:{termo:"RFID: a etiqueta inteligente",frase:"RFID significa identificação por radiofrequência. É uma etiqueta que pode ser lida à distância, sem precisar pegar e conferir item por item. Funciona como a tag de pedágio do carro: passou pelo leitor, o sistema registra.",exemplo:"Cada caixa ganha uma etiqueta. Quando ela entra ou sai do depósito, o estoque é atualizado sozinho, na hora."},
+pergunta:"Como a diretoria vai acabar com o estoque fantasma?",
+opcoes:[
+{texto:"Contratar 4 conferentes para contar todo o estoque toda semana.",tipo:"manual",d:[-10,5,5],feedback:"A contagem fica mais frequente, mas continua lenta, cara e sujeita a erro humano. A diferença ainda só aparece dias depois."},
+{texto:"Colocar etiquetas RFID nas caixas e leitores nas portas e prateleiras do depósito.",tipo:"ideal",d:[10,20,15],feedback:"Cada entrada e saída é registrada automaticamente. O estoque do sistema passa a bater com o real e o inventário cai de 3 dias para minutos."},
+{texto:"Instalar câmeras de segurança em todos os corredores do depósito.",tipo:"parcial",d:[-5,5,0],feedback:"Ajuda a inibir furtos, mas câmera não conta caixas. Alguém ainda precisa conferir o estoque à mão."},
+{texto:"Colocar um rastreador GPS em cada caixa do depósito.",tipo:"erro",d:[-20,0,0],feedback:"É IoT, mas para o problema errado: GPS serve para acompanhar algo em movimento por longas distâncias. Em milhares de caixas paradas, o custo é altíssimo."}
+],
+comoIoT:"Com RFID, o estoque deixa de depender de contagem manual: os dados chegam sozinhos ao sistema e o gestor vê na hora quando algo falta ou some."},
+
+{id:"logistica",setor:"Logística",icone:"truck",titulo:"A carga perdida",
+historia:"Os caminhões da Conecta saem do centro de distribuição e “desaparecem” até chegar ao cliente. Ninguém sabe onde estão, os atrasos viraram rotina e, nesta semana, uma carga de alimentos refrigerados chegou estragada.",
+dados:[{valor:"35%",rotulo:"das entregas chegam atrasadas"},{valor:"R$ 60 mil",rotulo:"em carga estragada"},{valor:"120",rotulo:"reclamações de clientes no mês"}],
+conceito:{termo:"Rastreador GPS com sensor de temperatura",frase:"É um pequeno aparelho instalado no caminhão que envia pela internet, a cada minuto, onde ele está e qual a temperatura da carga. Parecido com acompanhar no celular o entregador do aplicativo de comida.",exemplo:"Se a temperatura sair do limite, o gestor recebe um alerta na hora e pode agir antes de a carga estragar."},
+pergunta:"Como a diretoria vai controlar as entregas?",
+opcoes:[
+{texto:"Exigir que os motoristas liguem para a empresa a cada 2 horas informando onde estão.",tipo:"manual",d:[0,-5,5],feedback:"A informação chega atrasada e incompleta, atrapalha a direção e ninguém fica sabendo da temperatura da carga."},
+{texto:"Colocar etiquetas RFID na carga, com leitores apenas na saída e na chegada.",tipo:"parcial",d:[-5,10,5],feedback:"A empresa sabe quando a carga saiu e quando chegou, mas não vê nada no meio do caminho nem percebe a temperatura subindo."},
+{texto:"Instalar rastreadores GPS com sensor de temperatura nos caminhões, com alertas no painel da central.",tipo:"ideal",d:[10,15,20],feedback:"A central vê a frota em tempo real, avisa o cliente sobre atrasos e recebe alerta se a refrigeração falhar, evitando a perda da carga."},
+{texto:"Trocar toda a frota por caminhões novos, “conectados” de fábrica.",tipo:"erro",d:[-25,5,5],feedback:"Custo enorme para um problema que um rastreador barato resolveria. Comprar tecnologia cara não é o mesmo que resolver o problema."}
+],
+comoIoT:"O GPS e o sensor transformam o caminhão em uma fonte de dados: o gestor deixa de descobrir os problemas depois e passa a agir enquanto eles acontecem."},
+
+{id:"consumo",setor:"Consumo",icone:"bolt",titulo:"Conta nas alturas",
+historia:"A conta de energia da Conecta subiu 40% em três meses. O vigia noturno avisou: luzes acesas e ar-condicionado ligado em salas vazias durante a madrugada. E ninguém sabe quais setores gastam mais.",
+dados:[{valor:"+40%",rotulo:"na conta de energia"},{valor:"R$ 18 mil",rotulo:"a mais por mês"},{valor:"0",rotulo:"informação de gasto por setor"}],
+conceito:{termo:"Medidor inteligente e sensor de presença",frase:"O medidor inteligente mostra em um painel quanto cada setor gasta, hora a hora, e não só o total no fim do mês. O sensor de presença percebe se há pessoas no ambiente, como a luz automática do corredor de um prédio.",exemplo:"Sala vazia? O sensor desliga luz e ar sozinho. E o painel mostra qual setor está gastando acima do normal."},
+pergunta:"Como a diretoria vai baixar a conta de energia?",
+opcoes:[
+{texto:"Instalar medidores inteligentes por setor e sensores de presença que desligam luz e ar em salas vazias.",tipo:"ideal",d:[20,10,5],feedback:"O desperdício noturno acaba sozinho e o painel mostra onde está o maior gasto, permitindo criar metas por setor."},
+{texto:"Espalhar cartazes de “apague a luz” e pedir ao vigia uma ronda desligando tudo.",tipo:"manual",d:[5,-5,0],feedback:"Ajuda um pouco, mas depende da memória das pessoas. A empresa continua sem saber onde gasta mais."},
+{texto:"Instalar câmeras com reconhecimento facial em todas as salas para descobrir quem deixa a luz acesa.",tipo:"erro",d:[-15,0,-5],feedback:"É caro, invade a privacidade e não desliga nada: só aponta culpados. O desperdício continua."},
+{texto:"Colocar timers que cortam a energia de todo o prédio às 19h.",tipo:"parcial",d:[10,-5,0],feedback:"Corta parte do desperdício noturno, mas desliga também quem precisa trabalhar depois e não resolve o gasto durante o dia."}
+],
+comoIoT:"Com medição inteligente, o consumo deixa de ser um número no fim do mês e vira informação por setor e por hora, que o gestor usa para cortar desperdícios."},
+
+{id:"ativos",setor:"Ativos",icone:"gear",titulo:"A máquina que não avisa",
+historia:"A esteira automática que separa os pedidos parou de repente na véspera de uma grande entrega. O conserto levou 2 dias, os pedidos atrasaram e a peça de emergência custou o triplo. O técnico disse que a máquina “vinha dando sinais” havia semanas.",
+dados:[{valor:"2 dias",rotulo:"de operação parada"},{valor:"R$ 75 mil",rotulo:"de prejuízo"},{valor:"1.400",rotulo:"pedidos atrasados"}],
+conceito:{termo:"Sensores de vibração e temperatura",frase:"São sensores presos na máquina que acompanham o tempo todo se ela está vibrando ou esquentando mais do que o normal. É como um relógio inteligente que avisa que seus batimentos estão estranhos antes de você passar mal. Isso se chama manutenção preditiva.",exemplo:"O painel avisa: “o motor 2 deve falhar nos próximos dias”. A manutenção é marcada no melhor horário, sem parada de surpresa."},
+pergunta:"Como a diretoria vai evitar novas paradas?",
+opcoes:[
+{texto:"Manter como está: quando a máquina quebrar, chamar o técnico com urgência.",tipo:"manual",d:[-10,-10,-10],feedback:"É a manutenção corretiva: só age depois do prejuízo. Paradas de surpresa e peças compradas às pressas continuam."},
+{texto:"Instalar sensores na máquina, mas sem ninguém responsável por acompanhar os alertas.",tipo:"erro",d:[-15,0,-5],feedback:"Os sensores geram dados, mas ninguém age. Tecnologia sem processo de gestão não evita a quebra: o alerta toca e a máquina para do mesmo jeito."},
+{texto:"Fazer uma revisão manual completa todo mês, com a máquina desligada.",tipo:"parcial",d:[-5,5,5],feedback:"É a manutenção preventiva: reduz quebras, mas para a operação todo mês e pode não perceber um defeito que surge entre as revisões."},
+{texto:"Instalar sensores de vibração e temperatura com alertas no painel e um responsável por agendar a manutenção.",tipo:"ideal",d:[15,20,15],feedback:"O problema é percebido semanas antes, a peça é comprada com calma e o conserto é feito em horário planejado. Nada de parada de surpresa."}
+],
+comoIoT:"A IoT faz a máquina “avisar” que precisa de cuidado. O gestor troca a surpresa pelo planejamento, e a decisão passa a ser baseada em dados."}
+];
+
+const ICONES={
+signal:'<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 000 7M15.5 8.5a5 5 0 010 7M5.6 5.6a9 9 0 000 12.8M18.4 5.6a9 9 0 010 12.8"/>',
+box:'<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>',
+truck:'<path d="M1 6h13v10H1z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="5.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>',
+bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+somOn:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/>',
+somOff:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>',
+reset:'<path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8"/><path d="M3 3v5h5"/>',
+check:'<path d="M5 12l5 5 9-10"/>',
+alert:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
+chip:'<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>'
+};
+const ico=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONES[n]}</svg>`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const clamp=v=>Math.max(0,Math.min(100,v));
+const curto=n=>n.replace(/^Diretoria\s+/i,"");
+const corSaude=v=>v<50?"var(--red)":v<70?"var(--amber)":"var(--green)";
+
+const CHAVE="central-iot-v1";
+const TELAS_JOGO=["map","briefing","conceito","decisao","revelacao","placar","final"];
+const novoEstado=()=>({screen:"intro",nTeams:4,names:NOMES.slice(),timerSec:60,quick:false,som:true,pIdx:0,choices:{},bonus:{},revealed:{}});
+function carregar(){try{const s=JSON.parse(localStorage.getItem(CHAVE));if(s&&Array.isArray(s.names))return Object.assign(novoEstado(),s)}catch(e){}return novoEstado()}
+function salvar(){try{localStorage.setItem(CHAVE,JSON.stringify(S))}catch(e){}}
+let S=carregar();
+let retomar=TELAS_JOGO.includes(S.screen)&&S.screen!=="final"?S.screen:null;
+S.screen="intro";
+
+const ordem=()=>S.quick?[0,1,3]:[0,1,2,3];
+const fase=()=>FASES[ordem()[S.pIdx]];
+const equipes=()=>Array.from({length:S.nTeams},(_,i)=>({i,name:(S.names[i]||"").trim()||NOMES[i],cor:CORES[i]}));
+function escolhas(ph){const a=S.choices[ph.id]||[];while(a.length<S.nTeams)a.push(null);S.choices[ph.id]=a;return a}
+function bonusDe(ph){const a=S.bonus[ph.id]||[];while(a.length<S.nTeams)a.push(false);S.bonus[ph.id]=a;return a}
+
+function stats(t,n){
+const o=ordem();if(n===undefined)n=o.length;
+let score=0,bonus=0,k=[KPI_INICIAL,KPI_INICIAL,KPI_INICIAL];
+for(let i=0;i<Math.min(n,o.length);i++){
+const ph=FASES[o[i]];if(!S.revealed[ph.id])continue;
+const c=(S.choices[ph.id]||[])[t];
+if(c!==null&&c!==undefined){const op=ph.opcoes[c];score+=TIPOS[op.tipo].pts;k=k.map((v,j)=>clamp(v+op.d[j]))}
+if((S.bonus[ph.id]||[])[t]){score+=BONUS;bonus++}
+}
+return{score,bonus,k,media:Math.round((k[0]+k[1]+k[2])/3)};
+}
+function saude(){const ts=equipes();return Math.round(ts.reduce((a,t)=>a+stats(t.i).media,0)/ts.length)}
+function ranking(){return equipes().map(t=>Object.assign(t,stats(t.i))).sort((a,b)=>b.score-a.score||b.media-a.media)}
+
+let AC=null;
+function tom(f,d=.15,tipo="sine",vol=.08,atraso=0){
+if(!S.som)return;
+try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+atraso;const o=AC.createOscillator(),g=AC.createGain();o.type=tipo;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}
+}
+const sfx={
+tick:()=>tom(880,.07,"square",.035),
+fim:()=>{tom(523,.3,"triangle",.14);tom(392,.5,"triangle",.14,.25)},
+revela:()=>[523,659,784].forEach((f,i)=>tom(f,.28,"sine",.1,i*.1)),
+clique:()=>tom(700,.05,"sine",.04),
+final:()=>[523,659,784,1047].forEach((f,i)=>tom(f,.4,"triangle",.11,i*.15))
+};
+
+const T={left:60,total:60,running:false,h:null};
+function timerReset(){timerStop();T.left=T.total=S.timerSec;timerDom()}
+function timerStop(){T.running=false;clearInterval(T.h);T.h=null}
+function timerToggle(){
+if(T.running){timerStop();timerDom();return}
+if(T.left<=0){T.left=T.total=S.timerSec}
+T.running=true;
+T.h=setInterval(()=>{T.left--;if(T.left<=5&&T.left>0)sfx.tick();if(T.left<=0){T.left=0;timerStop();sfx.fim()}timerDom()},1000);
+timerDom();
+}
+function timerAdd(){T.left+=15;T.total=Math.max(T.total,T.left);timerDom()}
+const CIRC=2*Math.PI*70;
+function timerDom(){
+const box=document.querySelector(".timer-box");if(!box)return;
+const m=Math.floor(T.left/60),s=T.left%60;
+document.getElementById("tnum").textContent=m+":"+String(s).padStart(2,"0");
+document.getElementById("tfg").style.strokeDashoffset=CIRC*(1-T.left/T.total);
+box.classList.toggle("warn",T.left<=10&&T.left>0);
+box.classList.toggle("done",T.left===0);
+box.classList.toggle("run",T.running);
+document.getElementById("tmsg").textContent=T.left===0?"Placas para cima!":T.running?"Discutam!":"Pronto para começar";
+document.getElementById("tbtn").textContent=T.running?"Pausar":T.left===0?"Reiniciar":"Iniciar";
+}
+
+function topo(){
+const jogo=TELAS_JOGO.includes(S.screen);
+let prog="";
+if(jogo){prog=`<div class="prog">${ordem().map((fi,i)=>{const ph=FASES[fi];const cls=S.revealed[ph.id]?"done":i===S.pIdx&&S.screen!=="final"?"cur":"";return `<span class="seg ${cls}">${i+1} · ${ph.setor}</span>`}).join("")}</div>`}
+const h=saude();
+return `<header class="top">
+<div class="brand"><span class="bi">${ico("signal",26)}</span><div>CENTRAL IoT<small>Operação Conecta</small></div></div>
+${prog}
+<div class="tools">
+${jogo?`<span class="hchip" style="--hc:${corSaude(h)}">Saúde da Conecta <b>${h}%</b></span>`:""}
+<button class="iconbtn" data-a="som" title="Som">${ico(S.som?"somOn":"somOff",18)}</button>
+<button class="iconbtn" data-a="fs" title="Tela cheia (F)">${ico("full",18)}</button>
+<button class="iconbtn" data-a="reset" title="Reiniciar partida">${ico("reset",18)}</button>
+</div></header>`;
+}
+
+function rodape(){
+if(S.screen==="intro")return "<footer></footer>";
+const ultimo=S.pIdx>=ordem().length-1;
+const rot={setup:"Abrir a central",map:"Abrir a crise",briefing:"Ver a tecnologia",conceito:"Hora de decidir",decisao:"Revelar decisões",revelacao:"Ver placar",placar:ultimo?"Resultado final":"Próxima crise"}[S.screen];
+return `<footer class="nav">
+<button class="btn ghost" data-a="back">← Voltar</button>
+<span class="hint">← → navegar · Espaço: cronômetro · F: tela cheia</span>
+${rot?`<button class="btn primary" data-a="next">${rot} →</button>`:"<span></span>"}
+</footer>`;
+}
+
+function gauge(v,size=170){
+const r=70,c=2*Math.PI*r;
+return `<div class="gauge" style="width:${size}px;height:${size}px"><svg width="${size}" height="${size}" viewBox="0 0 160 160"><circle cx="80" cy="80" r="${r}" fill="none" stroke="rgba(125,180,255,.16)" stroke-width="10"/><circle class="gfg" cx="80" cy="80" r="${r}" fill="none" stroke="${corSaude(v)}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-v/100)}"/></svg><div class="gv"><div><b style="color:${corSaude(v)}">${v}%</b><span>Saúde da Conecta</span></div></div></div>`;
+}
+
+function tagFase(ph){return `<div class="phase-tag">${ico(ph.icone,18)} Fase ${S.pIdx+1} de ${ordem().length} · ${ph.setor}</div>`}
+
+const V={};
+V.intro=()=>`<div class="intro">
+<div class="alert-badge">${ico("alert",16)} ALERTA · 4 SETORES EM CRISE</div>
+<div class="eyebrow enter" style="animation-delay:.1s">Conecta Distribuidora · Central de monitoramento</div>
+<h1 class="hero enter" style="animation-delay:.15s">Central IoT<span>Operação Conecta</span></h1>
+<p class="lead enter" style="animation-delay:.25s">A Conecta Distribuidora está perdendo dinheiro, clientes e tempo. A antiga diretoria foi afastada. Agora vocês são os gestores, e a Internet das Coisas pode ser a chave para salvar a empresa.</p>
+<div class="row enter" style="animation-delay:.35s">${retomar?`<button class="btn primary big" data-a="resume">Continuar partida</button><button class="btn" data-a="start">Nova partida</button>`:`<button class="btn primary big" data-a="start">Iniciar operação →</button>`}</div>
+<div class="ticker">
+<div style="animation-delay:.6s">[02:14:07] <b>ESTOQUE</b> · divergência de 180 unidades no item A-220</div>
+<div style="animation-delay:.9s">[02:31:55] <b>LOGÍSTICA</b> · caminhão 07 sem sinal há 3 horas</div>
+<div style="animation-delay:1.2s">[03:02:11] <b>ENERGIA</b> · consumo noturno 3x acima do normal</div>
+<div style="animation-delay:1.5s">[03:47:40] <b>ESTEIRA-02</b> · parada não programada</div>
+</div></div>`;
+
+V.setup=()=>{const ts=equipes();return `<div class="eyebrow enter">Preparação</div>
+<h1 class="title enter">Montem as diretorias</h1>
+<div class="setup-grid">
+<div class="panel enter"><div class="ph">Número de diretorias</div>
+<div class="chips">${[2,3,4,5].map(n=>`<button class="chip ${S.nTeams===n?"on":""}" data-a="nteams" data-n="${n}">${n} diretorias</button>`).join("")}</div>
+<div class="team-inputs">${ts.map(t=>`<label class="tin"><span class="sw" style="background:${t.cor}"></span><input data-name="${t.i}" value="${esc(S.names[t.i]||"")}" placeholder="${NOMES[t.i]}" maxlength="22"></label>`).join("")}</div>
+</div>
+<div class="panel enter" style="animation-delay:.08s">
+<div class="ph">Tempo de discussão por crise</div>
+<div class="chips">${[45,60,90].map(s=>`<button class="chip ${S.timerSec===s?"on":""}" data-a="tsec" data-s="${s}">${s} s</button>`).join("")}</div>
+<div class="ph gap">Modo de jogo</div>
+<div class="chips"><button class="chip ${!S.quick?"on":""}" data-a="modo" data-q="0">Completo · 4 crises</button><button class="chip ${S.quick?"on":""}" data-a="modo" data-q="1">Rápido · 3 crises</button></div>
+<p class="muted small" style="margin-top:.6rem">O modo rápido pula a crise de Consumo e economiza cerca de 3 minutos.</p>
+<div class="ph gap">Material de apoio</div>
+<button class="btn" data-a="print">Imprimir placas A · B · C · D</button>
+<p class="muted small" style="margin-top:.6rem">Imprima um conjunto por diretoria (4 folhas A4 na horizontal).</p>
+</div></div>`};
+
+V.map=()=>{const o=ordem();const ph=fase();const rk=ranking();return `<div class="enter"><div class="eyebrow">Fase ${S.pIdx+1} de ${o.length} · próxima crise: ${ph.setor}</div><h1 class="title">Mapa da Conecta Distribuidora</h1></div>
+<div class="map-grid">
+<div class="sectors">${FASES.map((f,i)=>{const pos=o.indexOf(i);const st=pos<0?"off":S.revealed[f.id]?"ok":pos===S.pIdx?"cur":"crit";const pill={off:"FORA DESTA RODADA",ok:"RESOLVIDO",cur:"CRISE ATIVA",crit:"EM CRISE"}[st];const txt=st==="ok"?"Crise resolvida pela diretoria.":st==="off"?"Não entra no modo rápido.":"Crise: "+f.titulo;return `<div class="sector st-${st} enter" style="animation-delay:${i*.07}s"><div class="sector-top"><div class="si">${ico(st==="ok"?"check":f.icone,24)}</div><span class="pill"><span class="dot"></span>${pill}</span></div><h3>${f.setor}</h3><p>${txt}</p></div>`}).join("")}</div>
+<aside class="panel health enter" style="animation-delay:.2s">${gauge(saude())}
+<div class="mini-rank"><div class="ph">Placar</div>${rk.map(t=>`<div class="mr"><span class="sw" style="background:${t.cor}"></span>${esc(t.name)}<b>${t.score}</b></div>`).join("")}</div>
+</aside></div>`};
+
+V.briefing=()=>{const ph=fase();return `<div class="enter">${tagFase(ph)}</div>
+<h1 class="title enter" style="animation-delay:.05s">Crise: ${ph.titulo}</h1>
+<p class="story enter" style="animation-delay:.12s">${ph.historia}</p>
+<div class="data-row">${ph.dados.map((d,i)=>`<div class="panel enter" style="animation-delay:${.25+i*.12}s"><div class="dv">${d.valor}</div><div class="dl">${d.rotulo}</div></div>`).join("")}</div>
+<div class="question enter" style="animation-delay:.65s"><span class="eyebrow">Missão da diretoria</span>${ph.pergunta}</div>`};
+
+V.conceito=()=>{const ph=fase();const c=ph.conceito;return `<div class="concept panel enter">
+<div class="eyebrow">${ico("chip",16)} IoT em 1 frase · ${ph.setor}</div>
+<h2>${c.termo}</h2>
+<p class="cf">${c.frase}</p>
+<div class="cex"><span>Na Conecta</span>${c.exemplo}</div>
+</div>
+<p class="iot-def enter" style="animation-delay:.2s">${ico("signal",18)}<span><b>Internet das Coisas (IoT):</b> objetos com sensores que coletam dados e os enviam pela internet para ajudar as pessoas a decidir.</span></p>`};
+
+V.decisao=()=>{const ph=fase();const ch=escolhas(ph);return `<div class="enter">${tagFase(ph)}</div>
+<h1 class="title sm enter">${ph.pergunta}</h1>
+<div class="dec-grid">
+<div class="opts">${ph.opcoes.map((o,i)=>`<div class="opt enter" style="animation-delay:${.05+i*.07}s"><div class="L">${LETRAS[i]}</div><div class="ot">${o.texto}</div></div>`).join("")}</div>
+<aside class="panel timer-box enter" style="animation-delay:.2s">
+<div class="ring"><svg width="165" height="165" viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="rgba(125,180,255,.16)" stroke-width="10"/><circle id="tfg" class="fg" cx="80" cy="80" r="70" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg><div id="tnum">1:00</div></div>
+<div id="tmsg"></div>
+<div class="tctl"><button class="btn" id="tbtn" data-a="tt">Iniciar</button><button class="btn" data-a="tadd">+15 s</button><button class="btn" data-a="treset" title="Zerar">${ico("reset",16)}</button></div>
+</aside></div>
+<div class="panel enter" style="animation-delay:.3s"><div class="ph">Registrar a placa de cada diretoria</div>
+<div class="reg-grid">${equipes().map(t=>`<div class="reg-team"><div class="rt"><span class="sw" style="background:${t.cor}"></span>${esc(t.name)}</div><div class="reg-btns">${LETRAS.map((L,c)=>`<button class="rb ${ch[t.i]===c?"on":""}" style="--tc:${t.cor}" data-a="choose" data-t="${t.i}" data-c="${c}">${L}</button>`).join("")}</div></div>`).join("")}</div></div>`};
+
+V.revelacao=(quieto)=>{const ph=fase();const ch=escolhas(ph);const bn=bonusDe(ph);const ts=equipes();return `<div class="enter">${tagFase(ph)}</div>
+<h1 class="title sm enter" style="font-size:1.5rem">Resultado: ${ph.titulo}</h1>
+<div class="rev-grid">
+<div class="rev-opts">${ph.opcoes.map((o,i)=>{const tp=TIPOS[o.tipo];const quem=ts.filter(t=>ch[t.i]===i);return `<div class="ropt t-${o.tipo} enter" style="animation-delay:${.1+i*.15}s"><div class="L">${LETRAS[i]}</div><div><div class="rtop"><span class="tag" style="color:${tp.cor}">${tp.rotulo}</span><span class="pts">+${tp.pts} pts</span>${quem.map(t=>`<span class="who" style="background:${t.cor}">${esc(curto(t.name))}</span>`).join("")}</div><div class="ot">${o.texto}</div><div class="fb">${o.feedback}</div></div></div>`}).join("")}</div>
+<div class="rev-side" style="${S.nTeams>=5?"grid-template-columns:1fr 1fr":""}">${ts.map((t,idx)=>{const a=stats(t.i,S.pIdx),b=stats(t.i,S.pIdx+1);const ganho=b.score-a.score;const c=ch[t.i];return `<div class="panel tres enter" style="--tc:${t.cor};animation-delay:${.7+idx*.1}s"><div class="tres-top"><span class="sw" style="background:${t.cor}"></span>${esc(t.name)}<span class="chl">${c===null?"—":LETRAS[c]}</span><span class="gain ${ganho===0?"zero":""}">+${ganho}</span></div>
+<div class="kb">${KPIS_CURTOS.map((k,j)=>{const dlt=b.k[j]-a.k[j];return `<div><div class="kl">${k}<i class="${dlt>0?"up":dlt<0?"down":""}">${dlt>0?"+":""}${dlt}</i></div><div class="bar"><div data-to="${b.k[j]}" style="width:${quieto?b.k[j]:a.k[j]}%"></div></div></div>`}).join("")}</div>
+<button class="bonus-btn ${bn[t.i]?"on":""}" data-a="bonus" data-t="${t.i}">${bn[t.i]?"✓ ":""}+${BONUS} justificativa</button></div>`}).join("")}</div>
+</div>
+<div class="howiot enter" style="animation-delay:1.1s"><span class="eyebrow">Como a IoT resolveu</span>${ph.comoIoT}</div>`};
+
+V.placar=()=>{const rk=ranking();const max=ordem().length*(100+BONUS);const ult=S.pIdx>=ordem().length-1;return `<div class="enter"><div class="eyebrow">Placar após a fase ${S.pIdx+1} de ${ordem().length}</div><h1 class="title">Ranking das diretorias</h1></div>
+<div class="board">${rk.map((t,p)=>`<div class="panel brow ${p===0?"first":""} enter" style="animation-delay:${p*.1}s"><div class="pos">${p+1}º</div><div class="bname"><span class="sw" style="background:${t.cor}"></span>${esc(t.name)}</div><div class="bbar"><div class="bfill" style="--w:${Math.max(2,t.score/max*100)}%;background:${t.cor};animation-delay:${.2+p*.1}s"></div></div><div class="bscore">${t.score}</div><div class="bk">${KPIS_CURTOS.map((k,j)=>`<span>${k} <b>${t.k[j]}</b></span>`).join("")}</div></div>`).join("")}</div>
+<div class="panel board-foot enter" style="animation-delay:.5s">${gauge(saude(),130)}<div><div class="ph">Situação da empresa</div><p class="lead" style="font-size:1.15rem">${ult?"Todas as crises foram enfrentadas. Hora de conhecer a diretoria vencedora.":"Mais um setor estabilizado. A próxima crise já apareceu no mapa."}</p></div></div>`};
+
+V.final=()=>{const rk=ranking();const pod=[rk[1],rk[0],rk[2]];const alt={0:"9rem",1:"13rem",2:"6.5rem"};const lugar={0:2,1:1,2:3};
+const custos=rk.slice().sort((a,b)=>b.k[0]-a.k[0]||b.score-a.score)[0];
+const just=rk.slice().sort((a,b)=>b.bonus-a.bonus||b.score-a.score)[0];
+const medalha=(tit,t,extra)=>`<div class="panel medal enter" style="animation-delay:1s"><div class="mt">${tit}</div><div class="mn">${t?`<span class="sw" style="background:${t.cor}"></span>${esc(t.name)}`:"—"}</div><div class="muted small">${extra}</div></div>`;
+return `<div class="enter" style="text-align:center"><div class="eyebrow">Operação concluída · Saúde final da Conecta: ${saude()}%</div><h1 class="title">${saude()>=60?"A Conecta foi salva!":"A Conecta sobreviveu, mas ainda corre riscos"}</h1></div>
+<div class="podium">${pod.map((t,i)=>t?`<div class="pod enter" style="animation-delay:${.2+i*.15}s"><div class="pn">${esc(t.name)}</div><div class="ps">${t.score} pts</div><div class="blk" style="height:${alt[i]};background:${t.cor};animation-delay:${.3+i*.15}s">${lugar[i]}º</div></div>`:"<div></div>").join("")}</div>
+<div class="medals">
+${medalha("Diretoria Mais Conectada",rk[0],rk[0].score+" pontos no total")}
+${medalha("Melhor Gestão de Custos",custos,"Controle de custos: "+custos.k[0])}
+${just.bonus>0?medalha("Decisão Mais Bem Justificada",just,just.bonus+" justificativa(s) premiada(s)"):medalha("Decisão Mais Bem Justificada",null,"Nenhum bônus concedido")}
+</div>
+<p class="closing enter" style="animation-delay:1.3s">Na gestão, <b>sensores geram dados e dados geram decisões</b>. Mas a tecnologia só resolve quando o gestor sabe qual problema quer resolver.</p>
+<div class="row enter" style="justify-content:center;animation-delay:1.4s"><button class="btn" data-a="nova">Nova partida</button></div>`};
+
+function render(quieto){
+const app=document.getElementById("app");
+app.innerHTML=topo()+`<main class="screen ${quieto?"quiet":""}"><div class="wrap">${V[S.screen](quieto)}</div></main>`+rodape();
+if(S.screen==="decisao")timerDom();
+if(S.screen==="revelacao"&&!quieto)setTimeout(()=>document.querySelectorAll(".bar>div[data-to]").forEach(el=>el.style.width=el.dataset.to+"%"),900);
+}
+function ir(tela){if(S.screen==="decisao"&&tela!=="decisao")timerStop();S.screen=tela;salvar();render();document.querySelector(".screen").scrollTop=0}
+
+function avancar(){
+switch(S.screen){
+case "intro":ir("setup");break;
+case "setup":S.pIdx=0;S.choices={};S.bonus={};S.revealed={};ir("map");break;
+case "map":ir("briefing");break;
+case "briefing":ir("conceito");break;
+case "conceito":timerReset();ir("decisao");break;
+case "decisao":revelar();break;
+case "revelacao":ir("placar");break;
+case "placar":if(S.pIdx<ordem().length-1){S.pIdx++;ir("map")}else{ir("final");sfx.final()}break;
+}
+}
+function voltar(){
+switch(S.screen){
+case "setup":ir("intro");break;
+case "map":if(S.pIdx>0){S.pIdx--;ir("placar")}else ir("setup");break;
+case "briefing":ir("map");break;
+case "conceito":ir("briefing");break;
+case "decisao":ir("conceito");break;
+case "revelacao":S.revealed[fase().id]=false;timerReset();ir("decisao");break;
+case "placar":ir("revelacao");break;
+case "final":ir("placar");break;
+}
+}
+function revelar(){
+const ph=fase();const ch=escolhas(ph);
+const faltam=equipes().filter(t=>ch[t.i]===null).map(t=>t.name);
+if(faltam.length&&!confirm("Ainda sem escolha registrada: "+faltam.join(", ")+".\nRevelar mesmo assim? (essas diretorias ficam com 0 ponto nesta fase)"))return;
+S.revealed[ph.id]=true;ir("revelacao");sfx.revela();
+}
+
+const acoes={
+next:avancar,back:voltar,
+start:()=>{const keep={names:S.names,nTeams:S.nTeams,timerSec:S.timerSec,quick:S.quick,som:S.som};S=Object.assign(novoEstado(),keep);retomar=null;ir("setup")},
+resume:()=>{const tela=retomar;retomar=null;if(tela==="decisao")timerReset();ir(tela)},
+nteams:el=>{S.nTeams=+el.dataset.n;salvar();render(true)},
+tsec:el=>{S.timerSec=+el.dataset.s;salvar();render(true)},
+modo:el=>{S.quick=el.dataset.q==="1";salvar();render(true)},
+print:()=>window.print(),
+choose:el=>{const ph=fase();const ch=escolhas(ph);const t=+el.dataset.t,c=+el.dataset.c;ch[t]=ch[t]===c?null:c;salvar();sfx.clique();el.parentElement.querySelectorAll(".rb").forEach((b,i)=>b.classList.toggle("on",ch[t]===i))},
+bonus:el=>{const ph=fase();const bn=bonusDe(ph);const t=+el.dataset.t;bn[t]=!bn[t];salvar();if(bn[t])tom(988,.2,"triangle",.08);const y=document.querySelector(".screen").scrollTop;render(true);document.querySelector(".screen").scrollTop=y},
+tt:timerToggle,tadd:timerAdd,treset:timerReset,
+som:()=>{S.som=!S.som;salvar();const y=document.querySelector(".screen").scrollTop;render(true);document.querySelector(".screen").scrollTop=y},
+fs:()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()},
+reset:()=>{if(!confirm("Reiniciar a partida? Todo o placar será apagado."))return;const keep={names:S.names,nTeams:S.nTeams,timerSec:S.timerSec,quick:S.quick,som:S.som};timerStop();S=Object.assign(novoEstado(),keep);retomar=null;ir("intro")},
+nova:()=>{S.pIdx=0;S.choices={};S.bonus={};S.revealed={};ir("setup")}
+};
+
+document.addEventListener("click",e=>{const el=e.target.closest("[data-a]");if(el&&acoes[el.dataset.a])acoes[el.dataset.a](el)});
+document.addEventListener("input",e=>{const i=e.target.dataset.name;if(i!==undefined){S.names[+i]=e.target.value;salvar()}});
+document.addEventListener("keydown",e=>{
+if(e.target.tagName==="INPUT"){if(e.key==="Enter")e.target.blur();return}
+if(e.key==="ArrowRight"||e.key==="PageDown"){e.preventDefault();if(S.screen!=="final")avancar()}
+else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();if(S.screen!=="intro")voltar()}
+else if(e.key===" "&&S.screen==="decisao"){e.preventDefault();timerToggle()}
+else if(e.key==="f"||e.key==="F"){acoes.fs()}
+});
+render();
+</script>
+</body>
+</html>
